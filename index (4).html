@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>مغامرة النفايات الإلكترونية 2D | الطالبة: جنى يوسف</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --burgundy-dark: #380915;
+    --burgundy-main: #6B1328;
+    --burgundy-rich: #800020;
+    --gold: #C5A059;
+    --gold-light: #E8D09B;
+    --cream: #FDF8F8;
+    --white: #FFFFFF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: radial-gradient(circle at top, #520E20 0%, #22040C 100%);
+    color: var(--white);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  header {
+    background: rgba(34, 4, 12, 0.94);
+    border-bottom: 2px solid var(--gold);
+    padding: 0.65rem 4%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    z-index: 20;
+  }
+  .brand-box {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+  .logo-frame {
+    background: var(--white);
+    padding: 4px 7px;
+    border-radius: 10px;
+    border: 2px solid var(--gold);
+    display: flex;
+    align-items: center;
+  }
+  .brand-txt h1 {
+    font-size: 0.98rem;
+    font-weight: 900;
+    color: var(--gold-light);
+    line-height: 1.25;
+  }
+  .brand-txt p {
+    font-size: 0.75rem;
+    color: #F4DCE2;
+  }
+
+  .hud-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+  .hud-chip {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid var(--gold);
+    padding: 0.3rem 0.8rem;
+    border-radius: 50px;
+    font-size: 0.85rem;
+    font-weight: 800;
+  }
+  .hud-chip span { color: var(--gold-light); }
+  .sound-btn {
+    background: var(--burgundy-rich);
+    color: var(--gold-light);
+    border: 1px solid var(--gold);
+    padding: 0.3rem 0.75rem;
+    border-radius: 50px;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .main-stage {
+    width: 100%;
+    max-width: 1040px;
+    margin: 0.8rem auto;
+    padding: 0 3%;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .status-banner {
+    background: rgba(253, 248, 248, 0.97);
+    color: #2B0B13;
+    border: 2px solid var(--gold);
+    border-radius: 16px;
+    padding: 0.75rem 1.1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.28);
+  }
+  .mission-text {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--burgundy-rich);
+  }
+  .carried-badge {
+    background: #380915;
+    color: var(--gold-light);
+    padding: 0.25rem 0.85rem;
+    border-radius: 50px;
+    font-size: 0.85rem;
+    font-weight: 800;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 440px;
+    border-radius: 20px;
+    border: 2px solid var(--gold);
+    overflow: hidden;
+    background: #1E3A2F;
+    box-shadow: 0 14px 35px rgba(0,0,0,0.45);
+  }
+  #gameCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  .toast-msg {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(56, 9, 21, 0.94);
+    border: 1.5px solid var(--gold);
+    color: var(--white);
+    padding: 0.45rem 1.1rem;
+    border-radius: 14px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    text-align: center;
+    max-width: 90%;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    z-index: 5;
+  }
+  .toast-msg.show { opacity: 1; }
+
+  /* Action & Touch Controls */
+  .controls-deck {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 1rem;
+    align-items: center;
+    background: rgba(56, 9, 21, 0.72);
+    border: 1px solid rgba(197, 160, 89, 0.45);
+    border-radius: 18px;
+    padding: 0.8rem 1rem;
+  }
+
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(2, 46px);
+    gap: 6px;
+    justify-content: start;
+  }
+  .dir-btn {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1.5px solid var(--gold);
+    color: var(--white);
+    border-radius: 12px;
+    font-size: 1.1rem;
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+  }
+  .dir-btn:active, .dir-btn.pressed {
+    background: var(--gold);
+    color: var(--burgundy-dark);
+  }
+  .dir-empty { visibility: hidden; }
+
+  .action-buttons {
+    display: flex;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .act-btn {
+    border: 2px solid var(--gold);
+    border-radius: 14px;
+    padding: 0.7rem 1rem;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 900;
+    cursor: pointer;
+    transition: 0.2s;
+    color: var(--white);
+  }
+  .btn-pickup { background: #1E824C; }
+  .btn-smash { background: #B03A2E; }
+  .btn-drop { background: #6B1328; }
+  .act-btn:active { transform: scale(0.96); }
+
+  /* End Overlay */
+  .end-card {
+    display: none;
+    background: var(--cream);
+    color: #2B0B13;
+    border: 3px solid var(--gold);
+    border-radius: 22px;
+    padding: 2rem 1.4rem;
+    text-align: center;
+  }
+  .end-card h2 {
+    color: var(--burgundy-rich);
+    font-size: 1.65rem;
+    font-weight: 900;
+    margin: 0.5rem 0;
+  }
+  .restart-btn {
+    margin-top: 1rem;
+    background: var(--burgundy-rich);
+    color: var(--gold-light);
+    border: 2px solid var(--gold);
+    padding: 0.75rem 1.8rem;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  footer {
+    text-align: center;
+    padding: 0.8rem;
+    font-size: 0.82rem;
+    color: #E5C9D1;
+    border-top: 1px solid rgba(197, 160, 89, 0.3);
+  }
+
+  @media (max-width: 650px) {
+    .canvas-wrap { height: 350px; }
+    .controls-deck { grid-template-columns: 1fr; justify-items: center; }
+    .dpad { justify-content: center; }
+    .action-buttons { justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+  <header>
+    <div class="brand-box">
+      <div class="logo-frame" title="ثانوية خديجة بنت خويلد">
+        <svg width="36" height="36" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18 45 L42 52 L42 92 L24 72 Z" fill="#6E7880"/>
+          <path d="M32 32 L54 40 L54 95 L38 88 Z" fill="#2CB5A0"/>
+          <path d="M48 16 C70 24, 92 26, 108 24 L108 92 C90 88, 70 86, 48 95 Z" fill="#7030A0"/>
+          <path d="M58 64 L78 55 L98 64 L98 71 L78 62 L58 71 Z" fill="#E6E6E6"/>
+          <path d="M62 72 L94 72 L94 95 L62 95 Z" fill="#FFFFFF"/>
+          <circle cx="78" cy="77" r="4" fill="#2CB5A0"/>
+          <path d="M71 95 C71 84, 85 84, 85 95 Z" fill="#2CB5A0"/>
+        </svg>
+      </div>
+      <div class="brand-txt">
+        <h1>الطالبة: جنى يوسف • إشراف: أ. رزيقة الهذلي</h1>
+        <p>ثانوية خديجة بنت خويلد • مغامرة النفايات الإلكترونية 2D</p>
+      </div>
+    </div>
+
+    <div class="hud-bar">
+      <div class="hud-chip">النقاط: <span id="hud-score">0</span></div>
+      <div class="hud-chip">البيئة: <span id="hud-env">100%</span></div>
+      <div class="hud-chip">المنجز: <span id="hud-done">0/5</span></div>
+      <button class="sound-btn" id="sound-toggle" onclick="toggleSound()">🔊 الصوت</button>
+    </div>
+  </header>
+
+  <div class="main-stage">
+    <div class="status-banner">
+      <div class="mission-text" id="mission-hint">
+        تحركي بالشخصية نحو جهاز إلكتروني والتقطيه، ثم خذيه للمحطة الخضراء أو التبرع أو القمامة أو كسّريه!
+      </div>
+      <div class="carried-badge" id="carried-status">المحمول: لا شيء</div>
+    </div>
+
+    <div class="canvas-wrap">
+      <div class="toast-msg" id="toast"></div>
+      <canvas id="gameCanvas" width="960" height="440"></canvas>
+    </div>
+
+    <div class="controls-deck" id="controls-deck">
+      <div class="dpad">
+        <div class="dir-empty"></div>
+        <button class="dir-btn" data-dir="up">▲</button>
+        <div class="dir-empty"></div>
+        <button class="dir-btn" data-dir="right">▶</button>
+        <button class="dir-btn" data-dir="down">▼</button>
+        <button class="dir-btn" data-dir="left">◀</button>
+      </div>
+
+      <div class="action-buttons">
+        <button class="act-btn btn-pickup" id="btn-pickup" onclick="handlePickupOrPlace()">✋ التقاط / تسليم (E)</button>
+        <button class="act-btn btn-smash" id="btn-smash" onclick="handleSmash()">🔨 كسر الجهاز (F)</button>
+        <button class="act-btn btn-drop" id="btn-drop" onclick="handleDropGround()">⬇️ رمي أرضاً (Q)</button>
+      </div>
+    </div>
+
+    <div class="end-card" id="end-screen">
+      <div style="background:#fff; display:inline-block; padding:8px 14px; border-radius:14px; border:1px solid #EAD4DA;">
+        <svg width="90" height="86" viewBox="0 0 220 215" xmlns="http://www.w3.org/2000/svg">
+          <path d="M25 75 L68 88 L68 145 L38 115 Z" fill="#6E7880"/>
+          <path d="M52 50 L92 64 L92 150 L64 138 Z" fill="#2CB5A0"/>
+          <path d="M82 22 C120 35, 158 38, 188 35 L188 148 C156 140, 120 138, 82 152 Z" fill="#7030A0"/>
+          <path d="M100 104 L135 89 L170 104 L170 115 L135 100 L100 115 Z" fill="#E6E6E6"/>
+          <path d="M107 116 L163 116 L163 152 L107 152 Z" fill="#FFFFFF"/>
+          <circle cx="135" cy="124" r="6.5" fill="#2CB5A0"/>
+          <path d="M123 152 C123 135, 147 135, 147 152 Z" fill="#2CB5A0"/>
+          <text x="110" y="172" text-anchor="middle" font-family="Cairo, sans-serif" font-weight="900" font-size="18" fill="#2CB5A0">ثانوية</text>
+          <text x="110" y="193" text-anchor="middle" font-family="Cairo, sans-serif" font-weight="900" font-size="18" fill="#7030A0">خديجة بنت خويلد</text>
+        </svg>
+      </div>
+      <h2>انتهت جولة المغامرة البيئية!</h2>
+      <p id="end-rank" style="font-size:1.15rem; font-weight:800; color:#6B1328;"></p>
+      <p id="end-stats" style="margin:0.7rem 0; font-size:1.05rem; font-weight:700;"></p>
+      <p id="end-desc" style="max-width:560px; margin:0 auto 1rem; color:#5A3A43;"></p>
+      <div style="font-weight:800; color:#380915;">
+        تصميم وإعداد الطالبة: جنى يوسف • بإشراف المعلمة: رزيقة الهذلي
+      </div>
+      <button class="restart-btn" onclick="resetGame()">لعب مرة أخرى 🔄</button>
+    </div>
+  </div>
+
+  <footer>
+    تصميم الطالبة: جنى يوسف | بإشراف المعلمة: رزيقة الهذلي | ثانوية خديجة بنت خويلد
+  </footer>
+
+<script>
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // --- Sound Effects (Web Audio API) ---
+  let soundEnabled = true;
+  let audioCtx = null;
+  function playTone(freq, type = 'sine', duration = 0.14) {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (e) {}
+  }
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    document.getElementById('sound-toggle').innerText = soundEnabled ? '🔊 الصوت' : '🔇 صامت';
+  }
+
+  // --- Game State ---
+  let score = 0;
+  let envHealth = 100;
+  let completedCount = 0;
+  let gameOver = false;
+
+  const player = {
+    x: 480,
+    y: 235,
+    radius: 18,
+    speed: 3.4,
+    dir: 'down',
+    walkPhase: 0,
+    carried: null
+  };
+
+  // Zones on map (960 x 440)
+  const zones = [
+    {
+      id: 'recycle',
+      label: 'محطة التدوير',
+      sub: 'استخراج المعادن',
+      x: 135, y: 105, w: 175, h: 95,
+      color: '#1E824C',
+      glow: 'rgba(39, 174, 96, 0.25)'
+    },
+    {
+      id: 'donate',
+      label: 'مركز التبرع والإصلاح',
+      sub: 'إعادة الاستخدام',
+      x: 795, y: 105, w: 175, h: 95,
+      color: '#2874A6',
+      glow: 'rgba(52, 152, 219, 0.25)'
+    },
+    {
+      id: 'trash',
+      label: 'حاوية القمامة العامة',
+      sub: 'تلوث وضرر بيئي',
+      x: 135, y: 335, w: 175, h: 95,
+      color: '#922B21',
+      glow: 'rgba(192, 57, 43, 0.25)'
+    },
+    {
+      id: 'burn',
+      label: 'موقد الحرق العشوائي',
+      sub: 'أدخنة سامة جداً',
+      x: 795, y: 335, w: 175, h: 95,
+      color: '#512E5F',
+      glow: 'rgba(142, 68, 173, 0.25)'
+    }
+  ];
+
+  let items = [];
+  let particles = [];
+  let pollutionSpots = [];
+  let ecoTrees = [
+    { x: 430, y: 75, scale: 1 },
+    { x: 540, y: 75, scale: 0.9 },
+    { x: 430, y: 375, scale: 0.95 },
+    { x: 540, y: 375, scale: 1.05 }
+  ];
+
+  function createItems() {
+    return [
+      { id: 1, name: 'هاتف قديم', icon: '📱', x: 360, y: 175, r: 16, state: 'ground', broken: false, color: '#3498DB' },
+      { id: 2, name: 'بطارية ليثيوم', icon: '🔋', x: 600, y: 175, r: 16, state: 'ground', broken: false, color: '#2ECC71' },
+      { id: 3, name: 'لابتوب معطل', icon: '💻', x: 360, y: 285, r: 17, state: 'ground', broken: false, color: '#9B59B6' },
+      { id: 4, name: 'أسلاك وشواحن', icon: '🔌', x: 600, y: 285, r: 16, state: 'ground', broken: false, color: '#E67E22' },
+      { id: 5, name: 'شاشة قديمة', icon: '🖥️', x: 480, y: 145, r: 17, state: 'ground', broken: false, color: '#1ABC9C' }
+    ];
+  }
+
+  items = createItems();
+
+  // --- Toast Helper ---
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.innerText = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+
+  function updateHud() {
+    document.getElementById('hud-score').innerText = score;
+    document.getElementById('hud-env').innerText = envHealth + '%';
+    document.getElementById('hud-done').innerText = completedCount + '/5';
+    document.getElementById('carried-status').innerText =
+      'المحمول: ' + (player.carried ? player.carried.name + (player.carried.broken ? ' (مكسور!)' : '') : 'لا شيء');
+  }
+
+  function spawnParticles(x, y, color, count = 16, smoke = false) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 0.8 + Math.random() * 2.4;
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - (smoke ? 1.2 : 0.4),
+        life: 35 + Math.random() * 25,
+        maxLife: 60,
+        color,
+        size: smoke ? 7 + Math.random() * 6 : 3 + Math.random() * 4,
+        smoke
+      });
+    }
+  }
+
+  function finishItem(item, outcomeType, msg, pts, envDelta) {
+    item.state = 'done';
+    player.carried = null;
+    completedCount++;
+    score += pts;
+    envHealth = Math.max(0, Math.min(100, envHealth + envDelta));
+
+    if (outcomeType === 'good') {
+      playTone(660, 'triangle', 0.18);
+      spawnParticles(player.x, player.y, '#FFD700', 22, false);
+      if (ecoTrees.length < 10) {
+        ecoTrees.push({
+          x: 250 + Math.random() * 460,
+          y: 65 + (Math.random() > 0.5 ? 295 : 0),
+          scale: 0.85 + Math.random() * 0.35
+        });
+      }
+    } else {
+      playTone(150, 'sawtooth', 0.25);
+      spawnParticles(player.x, player.y, '#3B3B3B', 24, true);
+      pollutionSpots.push({
+        x: player.x + (Math.random() - 0.5) * 30,
+        y: player.y + (Math.random() - 0.5) * 30,
+        r: 18 + Math.random() * 12
+      });
+    }
+
+    showToast(msg);
+    updateHud();
+
+    if (completedCount >= 5) {
+      setTimeout(showEndScreen, 950);
+    }
+  }
+
+  // --- Actions ---
+  function handlePickupOrPlace() {
+    if (gameOver) return;
+
+    // If carrying an item, check if inside a zone
+    if (player.carried) {
+      const item = player.carried;
+      for (const z of zones) {
+        if (
+          player.x >= z.x - z.w / 2 &&
+          player.x <= z.x + z.w / 2 &&
+          player.y >= z.y - z.h / 2 &&
+          player.y <= z.y + z.h / 2
+        ) {
+          if (z.id === 'recycle') {
+            finishItem(
+              item, 'good',
+              `✨ تم تدوير (${item.name}) واستخراج ذهب ونحاس ومواد خام بأمان! (+25 نقطة)`,
+              25, 0
+            );
+          } else if (z.id === 'donate') {
+            if (item.broken) {
+              finishItem(
+                item, 'bad',
+                `⚠️ (${item.name}) مكسور ولا يصلح للتبرع المباشر الآن! (-10% بيئة)`,
+                5, -10
+              );
+            } else {
+              finishItem(
+                item, 'good',
+                `🤝 تم إرسال (${item.name}) لمركز التبرع والإصلاح ليستفيد منه المحتاجون! (+25 نقطة)`,
+                25, 0
+              );
+            }
+          } else if (z.id === 'trash') {
+            finishItem(
+              item, 'bad',
+              `🗑️ رميتِ (${item.name}) بالقمامة العادية! تسربت مواد سامة وتضررت البيئة (-20% بيئة)`,
+              0, -20
+            );
+          } else if (z.id === 'burn') {
+            finishItem(
+              item, 'bad',
+              `🔥 أحرقتِ (${item.name}) عشوائياً! تصاعدت غازات سامة ودخان ملوث للبيئة (-30% بيئة)`,
+              0, -30
+            );
+          }
+          return;
+        }
+      }
+      showToast('اذهبي لمحطة التدوير الخضراء، أو التبرع، أو القمامة، أو الحرق لتسليمه!');
+      return;
+    }
+
+    // Otherwise try to pick up nearest ground item
+    let nearest = null;
+    let bestDist = 52;
+    for (const it of items) {
+      if (it.state !== 'ground') continue;
+      const d = Math.hypot(player.x - it.x, player.y - it.y);
+      if (d < bestDist) {
+        bestDist = d;
+        nearest = it;
+      }
+    }
+
+    if (nearest) {
+      nearest.state = 'carried';
+      player.carried = nearest;
+      playTone(520, 'sine', 0.1);
+      showToast(`التقطتِ (${nearest.name})! يمكنكِ حمله أو كسره`);
+      updateHud();
+    } else {
+      showToast('اقتربي أكثر من أي جهاز على الأرض لالتقاطه');
+    }
+  }
+
+  function handleSmash() {
+    if (gameOver) return;
+    let target = player.carried;
+
+    if (!target) {
+      for (const it of items) {
+        if (it.state === 'ground' && Math.hypot(player.x - it.x, player.y - it.y) < 55) {
+          target = it;
+          break;
+        }
+      }
+    }
+
+    if (!target) {
+      showToast('اقتربي من جهاز أو احمليه لتجربة كسره!');
+      return;
+    }
+
+    if (target.broken) {
+      showToast('هذا الجهاز مكسور بالفعل!');
+      return;
+    }
+
+    target.broken = true;
+    envHealth = Math.max(0, envHealth - 12);
+    playTone(120, 'square', 0.2);
+    spawnParticles(target.x, target.y, '#FF5733', 18, false);
+    showToast(`🔨 كسرتِ (${target.name})! تسربت شظايا ومواد ضارة وتضررت البيئة (-12%)`);
+    updateHud();
+  }
+
+  function handleDropGround() {
+    if (gameOver || !player.carried) return;
+    const it = player.carried;
+    it.x = Math.max(60, Math.min(900, player.x));
+    it.y = Math.max(60, Math.min(390, player.y));
+    it.state = 'ground';
+    player.carried = null;
+    playTone(300, 'triangle', 0.1);
+    showToast(`وضعتِ (${it.name}) على الأرض`);
+    updateHud();
+  }
+
+  // --- Input Controls ---
+  const keys = { up: false, down: false, left: false, right: false };
+
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowUp', 'KeyW'].includes(e.code)) keys.up = true;
+    if (['ArrowDown', 'KeyS'].includes(e.code)) keys.down = true;
+    if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = true;
+    if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = true;
+    if (e.code === 'KeyE' || e.code === 'Space') { e.preventDefault(); handlePickupOrPlace(); }
+    if (e.code === 'KeyF') handleSmash();
+    if (e.code === 'KeyQ') handleDropGround();
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (['ArrowUp', 'KeyW'].includes(e.code)) keys.up = false;
+    if (['ArrowDown', 'KeyS'].includes(e.code)) keys.down = false;
+    if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = false;
+    if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = false;
+  });
+
+  document.querySelectorAll('.dir-btn').forEach(btn => {
+    const dir = btn.getAttribute('data-dir');
+    const press = (e) => { e.preventDefault(); keys[dir] = true; btn.classList.add('pressed'); };
+    const release = (e) => { e.preventDefault(); keys[dir] = false; btn.classList.remove('pressed'); };
+    btn.addEventListener('pointerdown', press);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointerleave', release);
+    btn.addEventListener('pointercancel', release);
+  });
+
+  // Tap/click on canvas to move toward target
+  let clickTarget = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    clickTarget = {
+      x: (e.clientX - rect.left) * scaleX,
+      y: (e.clientY - rect.top) * scaleY
+    };
+  });
+
+  // --- Update & Render ---
+  function updateMovement() {
+    if (gameOver) return;
+    let dx = 0, dy = 0;
+    if (keys.up) dy -= 1;
+    if (keys.down) dy += 1;
+    if (keys.left) dx -= 1;
+    if (keys.right) dx += 1;
+
+    if (dx !== 0 || dy !== 0) {
+      clickTarget = null;
+      const len = Math.hypot(dx, dy);
+      player.x += (dx / len) * player.speed;
+      player.y += (dy / len) * player.speed;
+      player.walkPhase += 0.22;
+      if (Math.abs(dx) > Math.abs(dy)) player.dir = dx > 0 ? 'right' : 'left';
+      else player.dir = dy > 0 ? 'down' : 'up';
+    } else if (clickTarget) {
+      const tx = clickTarget.x - player.x;
+      const ty = clickTarget.y - player.y;
+      const dist = Math.hypot(tx, ty);
+      if (dist > 6) {
+        player.x += (tx / dist) * player.speed;
+        player.y += (ty / dist) * player.speed;
+        player.walkPhase += 0.22;
+        if (Math.abs(tx) > Math.abs(ty)) player.dir = tx > 0 ? 'right' : 'left';
+        else player.dir = ty > 0 ? 'down' : 'up';
+      } else {
+        clickTarget = null;
+      }
+    }
+
+    player.x = Math.max(26, Math.min(canvas.width - 26, player.x));
+    player.y = Math.max(26, Math.min(canvas.height - 26, player.y));
+
+    if (player.carried) {
+      player.carried.x = player.x;
+      player.carried.y = player.y - 34;
+    }
+  }
+
+  function drawGround() {
+    // Ground color shifts based on environment health
+    const healthyRatio = envHealth / 100;
+    const r = Math.round(38 + (1 - healthyRatio) * 55);
+    const g = Math.round(62 * healthyRatio + 28 * (1 - healthyRatio));
+    const b = Math.round(48 * healthyRatio + 25 * (1 - healthyRatio));
+    ctx.fillStyle = `rgb(${r},${g},${b})`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle tile grid
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < canvas.width; x += 48) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+    }
+    for (let y = 0; y < canvas.height; y += 48) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+    }
+
+    // Pollution stains
+    pollutionSpots.forEach(p => {
+      ctx.fillStyle = 'rgba(40, 25, 20, 0.55)';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Eco trees
+    ecoTrees.forEach(t => {
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.scale(t.scale, t.scale);
+      ctx.fillStyle = '#5D3A1A';
+      ctx.fillRect(-4, 4, 8, 14);
+      ctx.fillStyle = healthyRatio > 0.45 ? '#27AE60' : '#7E6B38';
+      ctx.beginPath();
+      ctx.arc(0, -4, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  function drawZones() {
+    zones.forEach(z => {
+      const left = z.x - z.w / 2;
+      const top = z.y - z.h / 2;
+
+      ctx.fillStyle = z.glow;
+      ctx.strokeStyle = z.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(left, top, z.w, z.h, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 15px Cairo, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(z.label, z.x, z.y - 4);
+
+      ctx.fillStyle = '#F2E6E9';
+      ctx.font = '600 12px Cairo, sans-serif';
+      ctx.fillText(z.sub, z.x, z.y + 18);
+    });
+  }
+
+  function drawItems() {
+    items.forEach(it => {
+      if (it.state === 'done') return;
+
+      // Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(it.x, it.y + 14, 14, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Item circle badge
+      ctx.fillStyle = it.broken ? '#4A235A' : '#380915';
+      ctx.strokeStyle = it.broken ? '#E74C3C' : '#C5A059';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = '18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(it.icon, it.x, it.y + 1);
+
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 11px Cairo, sans-serif';
+      ctx.fillText(it.name + (it.broken ? ' 💥' : ''), it.x, it.y - 22);
+    });
+  }
+
+  // Roblox-inspired cute blocky character
+  function drawPlayer() {
+    const bob = Math.sin(player.walkPhase) * 3;
+    ctx.save();
+    ctx.translate(player.x, player.y);
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    ctx.beginPath();
+    ctx.ellipse(0, 18, 16, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Legs
+    const legSwing = Math.sin(player.walkPhase) * 5;
+    ctx.fillStyle = '#2B0B13';
+    ctx.fillRect(-9, 6 + legSwing * 0.4, 7, 11);
+    ctx.fillRect(2, 6 - legSwing * 0.4, 7, 11);
+
+    // Torso (Burgundy with Gold trim)
+    ctx.fillStyle = '#800020';
+    ctx.strokeStyle = '#C5A059';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-12, -8 + bob, 24, 17, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Head (Blocky rounded style)
+    ctx.fillStyle = '#F7CBA8';
+    ctx.strokeStyle = '#380915';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-12, -28 + bob, 24, 21, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    // Hair cap
+    ctx.fillStyle = '#4A2511';
+    ctx.beginPath();
+    ctx.roundRect(-13, -31 + bob, 26, 9, 6);
+    ctx.fill();
+
+    // Eyes
+    ctx.fillStyle = '#2B0B13';
+    if (player.dir !== 'up') {
+      const lookX = player.dir === 'left' ? -3 : player.dir === 'right' ? 3 : 0;
+      ctx.beginPath();
+      ctx.arc(-4 + lookX, -18 + bob, 2.2, 0, Math.PI * 2);
+      ctx.arc(4 + lookX, -18 + bob, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawParticles() {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life--;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function showEndScreen() {
+    gameOver = true;
+    document.querySelector('.canvas-wrap').style.display = 'none';
+    document.getElementById('controls-deck').style.display = 'none';
+    document.querySelector('.status-banner').style.display = 'none';
+    const endEl = document.getElementById('end-screen');
+    endEl.style.display = 'block';
+
+    document.getElementById('end-stats').innerText =
+      `النقاط النهائية: ${score} نقطة  •  صحة البيئة: ${envHealth}%`;
+
+    let rank = '', desc = '';
+    if (score >= 110 && envHealth >= 80) {
+      rank = '🏆 بطلة البيئة المستدامة';
+      desc = 'تعاملتِ بذكاء مع الأجهزة الإلكترونية وحافظتِ على خضرة البيئة ونقاء مواردها.';
+    } else if (score >= 50) {
+      rank = '🌿 صديقة بيئة مجتهدة';
+      desc = 'أنجزتِ المراحل، وبإمكانكِ رفع النقاط وصحة البيئة أكثر عبر التدوير والتبرع وتجنب الكسر أو الحرق.';
+    } else {
+      rank = '⚠️ البيئة تحتاج لحماية أكبر';
+      desc = 'الرمي العشوائي أو الحرق أو الكسر يضر البيئة؛ جرّبي جولة أخرى واختاري الحلول الآمنة.';
+    }
+    document.getElementById('end-rank').innerText = rank;
+    document.getElementById('end-desc').innerText = desc;
+  }
+
+  function resetGame() {
+    score = 0;
+    envHealth = 100;
+    completedCount = 0;
+    gameOver = false;
+    player.x = 480;
+    player.y = 235;
+    player.carried = null;
+    items = createItems();
+    particles = [];
+    pollutionSpots = [];
+    ecoTrees = [
+      { x: 430, y: 75, scale: 1 },
+      { x: 540, y: 75, scale: 0.9 },
+      { x: 430, y: 375, scale: 0.95 },
+      { x: 540, y: 375, scale: 1.05 }
+    ];
+    updateHud();
+    document.getElementById('end-screen').style.display = 'none';
+    document.querySelector('.canvas-wrap').style.display = 'block';
+    document.getElementById('controls-deck').style.display = 'grid';
+    document.querySelector('.status-banner').style.display = 'flex';
+  }
+
+  function loop() {
+    updateMovement();
+    drawGround();
+    drawZones();
+    drawItems();
+    drawPlayer();
+    drawParticles();
+    requestAnimationFrame(loop);
+  }
+
+  updateHud();
+  loop();
+</script>
+</body>
+</html>
