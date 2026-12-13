@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>مغامرة النفايات الإلكترونية 3D</title>
+  <style>
+    :root {
+      --bg: #12090d;
+      --panel: rgba(26, 12, 18, 0.88);
+      --burgundy: #7a1c3b;
+      --burgundy-hi: #a92854;
+      --gold: #f5b942;
+      --mint: #34d399;
+      --danger: #ef4444;
+      --text: #fff7fa;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    #canvas-wrap {
+      position: fixed;
+      inset: 0;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud-top {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .hud-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .pill {
+      background: var(--panel);
+      border: 1px solid rgba(245, 185, 66, 0.35);
+      border-radius: 12px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    }
+
+    .pill span {
+      color: var(--gold);
+    }
+
+    #toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(135deg, var(--burgundy), #4a0e23);
+      border: 1px solid var(--gold);
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      z-index: 15;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    #toast.show {
+      opacity: 1;
+    }
+
+    .controls-bottom {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(2, 52px);
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid rgba(245, 185, 66, 0.4);
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+    }
+
+    .btn:active {
+      transform: scale(0.95);
+      background: var(--burgundy-hi);
+    }
+
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--burgundy-hi), var(--burgundy));
+      border-color: var(--gold);
+      padding: 10px 16px;
+      font-size: 14px;
+    }
+
+    #jail-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 5, 10, 0.84);
+      backdrop-filter: blur(6px);
+      z-index: 25;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      text-align: center;
+      padding: 20px;
+    }
+
+    #jail-overlay.active {
+      display: flex;
+    }
+
+    .jail-card {
+      background: var(--panel);
+      border: 2px solid var(--gold);
+      border-radius: 18px;
+      padding: 24px 28px;
+      max-width: 360px;
+      width: 100%;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.6);
+    }
+
+    .jail-card h2 {
+      margin: 0 0 8px;
+      color: var(--gold);
+      font-size: 22px;
+    }
+
+    .jail-card p {
+      margin: 0 0 18px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    #restart-jail-btn {
+      display: none;
+      width: 100%;
+      padding: 12px 18px;
+      font-size: 15px;
+      background: linear-gradient(135deg, #d97706, var(--burgundy-hi));
+      border: 1px solid var(--gold);
+      border-radius: 12px;
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    #restart-jail-btn.visible {
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <div class="hud-top">
+    <div class="hud-row">
+      <div class="pill">النقاط: <span id="score">0</span></div>
+      <div class="pill">المحمولة: <span id="carried">لا شيء</span></div>
+      <div class="pill">المنطقة: <span id="zone">الحديقة</span></div>
+    </div>
+    <div class="hud-row">
+      <div class="pill">حواسيب مُنجزة: <span id="pcs">0</span></div>
+      <button class="btn" id="reset-btn" style="padding:7px 12px;font-size:12px;">إعادة ضبط</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <div class="controls-bottom">
+    <div class="dpad">
+      <div></div>
+      <button class="btn" id="btn-up">▲</button>
+      <div></div>
+      <button class="btn" id="btn-left">◀</button>
+      <button class="btn" id="btn-down">▼</button>
+      <button class="btn" id="btn-right">▶</button>
+    </div>
+
+    <div class="action-stack">
+      <button class="btn btn-primary" id="btn-action">تفاعل / التقط / نفّذ (E / Space)</button>
+      <button class="btn" id="btn-jail-test" style="font-size:12px;padding:8px 12px;">دخول السجن (تجربة)</button>
+    </div>
+  </div>
+
+  <div id="jail-overlay">
+    <div class="jail-card">
+      <h2>داخل السجن</h2>
+      <p id="jail-status-text">أنتِ الآن داخل السجن... انتظرِ انتهاء المدة ليظهر زر الإعادة.</p>
+      <button id="restart-jail-btn">إعادة اللعب الآن</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+
+    const container = document.getElementById('canvas-wrap');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1b0d14);
+    scene.fog = new THREE.Fog(0x1b0d14, 24, 68);
+
+    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 140);
+    camera.position.set(0, 12, 16);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    const ambientLight = new THREE.AmbientLight(0xffe8f0, 0.75);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfff1d0, 1.15);
+    dirLight.position.set(12, 22, 14);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+
+    function playTaDaSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const notes = [
+          { freq: 523.25, start: 0.00, dur: 0.14 },
+          { freq: 659.25, start: 0.13, dur: 0.14 },
+          { freq: 783.99, start: 0.26, dur: 0.16 },
+          { freq: 1046.50, start: 0.42, dur: 0.45 }
+        ];
+        notes.forEach(n => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(n.freq, now + n.start);
+          gain.gain.setValueAtTime(0.001, now + n.start);
+          gain.gain.exponentialRampToValueAtTime(0.25, now + n.start + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + n.start + n.dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + n.start);
+          osc.stop(now + n.start + n.dur + 0.05);
+        });
+      } catch (e) {}
+    }
+
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+    }
+
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x243b2c, roughness: 0.85 });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const pathMat = new THREE.MeshStandardMaterial({ color: 0x4a352f, roughness: 0.9 });
+    const mainPath = new THREE.Mesh(new THREE.BoxGeometry(6, 0.05, 36), pathMat);
+    mainPath.position.set(0, 0.025, 0);
+    mainPath.receiveShadow = true;
+    scene.add(mainPath);
+
+    const houseGroup = new THREE.Group();
+    houseGroup.position.set(-12, 0, -2);
+    scene.add(houseGroup);
+
+    const floorLuxury = new THREE.Mesh(
+      new THREE.BoxGeometry(10, 0.12, 10),
+      new THREE.MeshStandardMaterial({ color: 0x5c2c1d, roughness: 0.45 })
+    );
+    floorLuxury.position.y = 0.06;
+    floorLuxury.receiveShadow = true;
+    houseGroup.add(floorLuxury);
+
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x3b1524, roughness: 0.7 });
+    const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xf5b942, metalness: 0.6, roughness: 0.3 });
+
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(10, 3.2, 0.25), wallMat);
+    backWall.position.set(0, 1.6, -4.9);
+    houseGroup.add(backWall);
+
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 3.2, 10), wallMat);
+    leftWall.position.set(-4.9, 1.6, 0);
+    houseGroup.add(leftWall);
+
+    const sofaMat = new THREE.MeshStandardMaterial({ color: 0x8b1e41, roughness: 0.65 });
+    const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.55, 1.1), sofaMat);
+    sofaBase.position.set(-2.2, 0.38, -2.8);
+    houseGroup.add(sofaBase);
+
+    const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.85, 0.32), sofaMat);
+    sofaBack.position.set(-2.2, 0.9, -3.2);
+    houseGroup.add(sofaBack);
+
+    const sofaGoldBar = new THREE.Mesh(new THREE.BoxGeometry(3.26, 0.08, 0.12), goldTrimMat);
+    sofaGoldBar.position.set(-2.2, 0.15, -2.22);
+    houseGroup.add(sofaGoldBar);
+
+    const tableTop = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.05, 1.05, 0.12, 24),
+      new THREE.MeshStandardMaterial({ color: 0xf3ece7, roughness: 0.25 })
+    );
+    tableTop.position.set(-2.2, 0.62, -1.2);
+    houseGroup.add(tableTop);
+
+    const tableLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.25, 0.55, 16), goldTrimMat);
+    tableLeg.position.set(-2.2, 0.32, -1.2);
+    houseGroup.add(tableLeg);
+
+    const cabinet = new THREE.Mesh(
+      new THREE.BoxGeometry(1.4, 2.2, 0.7),
+      new THREE.MeshStandardMaterial({ color: 0x2a1019, roughness: 0.4 })
+    );
+    cabinet.position.set(2.8, 1.15, -3.5);
+    houseGroup.add(cabinet);
+
+    const cabinetTrim = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.08, 0.74), goldTrimMat);
+    cabinetTrim.position.set(2.8, 2.22, -3.5);
+    houseGroup.add(cabinetTrim);
+
+    const recycleStation = new THREE.Group();
+    recycleStation.position.set(0, 0, 8);
+    scene.add(recycleStation);
+
+    const recyclePad = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.4, 2.6, 0.14, 24),
+      new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.6 })
+    );
+    recyclePad.position.y = 0.07;
+    recycleStation.add(recyclePad);
+
+    const anvil = new THREE.Mesh(
+      new THREE.BoxGeometry(1.3, 0.55, 0.75),
+      new THREE.MeshStandardMaterial({ color: 0x4b5563, metalness: 0.7, roughness: 0.35 })
+    );
+    anvil.position.set(-0.4, 0.4, 0);
+    recycleStation.add(anvil);
+
+    const hammerGroup = new THREE.Group();
+    hammerGroup.position.set(0.5, 1.1, 0);
+    const hammerHandle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.06, 1.1, 10),
+      new THREE.MeshStandardMaterial({ color: 0x92400e })
+    );
+    hammerHandle.position.y = 0.45;
+    const hammerHead = new THREE.Mesh(
+      new THREE.BoxGeometry(0.55, 0.26, 0.26),
+      new THREE.MeshStandardMaterial({ color: 0xf5b942, metalness: 0.7, roughness: 0.25 })
+    );
+    hammerHead.position.y = 0.95;
+    hammerGroup.add(hammerHandle, hammerHead);
+    recycleStation.add(hammerGroup);
+
+    const burnStation = new THREE.Group();
+    burnStation.position.set(11, 0, 2);
+    scene.add(burnStation);
+
+    const furnaceBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.7, 2.0, 1.1, 18),
+      new THREE.MeshStandardMaterial({ color: 0x292524, roughness: 0.8 })
+    );
+    furnaceBase.position.y = 0.55;
+    burnStation.add(furnaceBase);
+
+    const flameMat = new THREE.MeshBasicMaterial({ color: 0xff5a1f });
+    const flameCoreMat = new THREE.MeshBasicMaterial({ color: 0xffd166 });
+    const flames = [];
+    for (let i = 0; i < 6; i++) {
+      const angle = (i / 6) * Math.PI * 2;
+      const f = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.15, 8), i % 2 === 0 ? flameMat : flameCoreMat);
+      f.position.set(Math.cos(angle) * 0.45, 1.45, Math.sin(angle) * 0.45);
+      burnStation.add(f);
+      flames.push(f);
+    }
+
+    const jailGroup = new THREE.Group();
+    jailGroup.position.set(0, 0, -13);
+    scene.add(jailGroup);
+
+    const jailFloor = new THREE.Mesh(
+      new THREE.BoxGeometry(7, 0.1, 6),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 })
+    );
+    jailFloor.position.y = 0.05;
+    jailGroup.add(jailFloor);
+
+    const barMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.25 });
+    for (let x = -3; x <= 3; x += 1) {
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.5, 8), barMat);
+      bar.position.set(x, 1.25, 2.8);
+      jailGroup.add(bar);
+    }
+
+    const rackMat = new THREE.MeshStandardMaterial({ color: 0x3f232c, roughness: 0.6 });
+    function createRack(x, z, inHouse = false) {
+      const parent = inHouse ? houseGroup : scene;
+      const rack = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.22, 1.1), rackMat);
+      rack.position.set(x, 0.45, z);
+      parent.add(rack);
+    }
+    createRack(4.5, 4.5, false);
+    createRack(-5.5, 5.5, false);
+    createRack(5.0, -5.5, false);
+    createRack(2.8, 0.5, true);
+
+    const ewasteItems = [];
+    function createEwasteItem(type, label, x, y, z, inHouse = false) {
+      const group = new THREE.Group();
+      const parent = inHouse ? houseGroup : scene;
+
+      let mesh;
+      if (type === 'battery') {
+        mesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.24, 0.24, 0.65, 14),
+          new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 })
+        );
+      } else if (type === 'board') {
+        mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.65, 0.12, 0.5),
+          new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.45 })
+        );
+      } else {
+        mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.6, 0.45, 0.35),
+          new THREE.MeshStandardMaterial({ color: 0x6366f1, roughness: 0.45 })
+        );
+      }
+      mesh.castShadow = true;
+      group.add(mesh);
+      group.position.set(x, y, z);
+      parent.add(group);
+
+      ewasteItems.push({
+        type,
+        label,
+        group,
+        parent,
+        homePos: new THREE.Vector3(x, y, z),
+        collected: false
+      });
+    }
+
+    createEwasteItem('battery', 'بطارية قديمة', 4.5, 0.78, 4.5, false);
+    createEwasteItem('board', 'لوحة إلكترونية', 4.5, 0.78, 4.9, false);
+    createEwasteItem('screen', 'شاشة تالفة', -5.5, 0.78, 5.5, false);
+    createEwasteItem('battery', 'بطارية منزلية', 2.8, 0.78, 0.5, true);
+    createEwasteItem('board', 'قطعة إلكترونية منزلية', -2.2, 0.82, -1.2, true);
+
+    const builtPcGroup = new THREE.Group();
+    const monitor = new THREE.Mesh(
+      new THREE.BoxGeometry(1.1, 0.75, 0.12),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.3 })
+    );
+    monitor.position.set(0, 1.35, -0.4);
+    const screenGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.95, 0.6),
+      new THREE.MeshBasicMaterial({ color: 0x34d399 })
+    );
+    screenGlow.position.set(0, 1.35, -0.33);
+    const tower = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.85, 0.75),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a })
+    );
+    tower.position.set(0.85, 0.85, -0.3);
+    builtPcGroup.add(monitor, screenGlow, tower);
+    builtPcGroup.visible = false;
+    recycleStation.add(builtPcGroup);
+
+    const playerGroup = new THREE.Group();
+    const playerBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.48, 1.45, 16),
+      new THREE.MeshStandardMaterial({ color: 0xa92854, roughness: 0.5 })
+    );
+    playerBody.position.y = 0.75;
+    playerBody.castShadow = true;
+
+    const playerHead = new THREE.Mesh(
+      new THREE.SphereGeometry(0.36, 16, 16),
+      new THREE.MeshStandardMaterial({ color: 0xfde2d4, roughness: 0.6 })
+    );
+    playerHead.position.y = 1.75;
+    playerGroup.add(playerBody, playerHead);
+    playerGroup.position.set(0, 0, 2);
+    scene.add(playerGroup);
+
+    let score = 0;
+    let pcsBuilt = 0;
+    let carriedItem = null;
+    let hammerAnimTime = 0;
+    let burnBoostTime = 0;
+    let isJailed = false;
+    let jailTimeout = null;
+
+    const scoreEl = document.getElementById('score');
+    const carriedEl = document.getElementById('carried');
+    const zoneEl = document.getElementById('zone');
+    const pcsEl = document.getElementById('pcs');
+    const jailOverlay = document.getElementById('jail-overlay');
+    const jailStatusText = document.getElementById('jail-status-text');
+    const restartJailBtn = document.getElementById('restart-jail-btn');
+
+    function updateHud() {
+      scoreEl.textContent = score;
+      carriedEl.textContent = carriedItem ? carriedItem.label : 'لا شيء';
+      pcsEl.textContent = pcsBuilt;
+
+      const p = playerGroup.position;
+      if (p.x > -17 && p.x < -7 && p.z > -7 && p.z < 3) {
+        zoneEl.textContent = 'البيت الفخم';
+      } else if (p.z < -9) {
+        zoneEl.textContent = 'السجن';
+      } else {
+        zoneEl.textContent = 'الحديقة';
+      }
+    }
+
+    function enterJail() {
+      if (isJailed) return;
+      isJailed = true;
+      playerGroup.position.set(0, 0, -13);
+      restartJailBtn.classList.remove('visible');
+      jailStatusText.textContent = 'أنتِ الآن داخل السجن... انتظرِ انتهاء المدة ليظهر زر الإعادة.';
+      jailOverlay.classList.add('active');
+
+      clearTimeout(jailTimeout);
+      jailTimeout = setTimeout(() => {
+        jailStatusText.textContent = 'انتهت مدة الانتظار! يمكنكِ الآن الضغط على زر الإعادة للانطلاق من جديد.';
+        restartJailBtn.classList.add('visible');
+      }, 10000);
+    }
+
+    function resetGame() {
+      clearTimeout(jailTimeout);
+      isJailed = false;
+      jailOverlay.classList.remove('active');
+      restartJailBtn.classList.remove('visible');
+      score = 0;
+      pcsBuilt = 0;
+      carriedItem = null;
+      builtPcGroup.visible = false;
+      playerGroup.position.set(0, 0, 2);
+
+      ewasteItems.forEach(item => {
+        item.collected = false;
+        item.group.visible = true;
+        item.group.position.copy(item.homePos);
+        if (item.group.parent !== item.parent) {
+          item.parent.add(item.group);
+        }
+      });
+
+      updateHud();
+      showToast('تمت إعادة ضبط اللعبة بنجاح');
+    }
+
+    restartJailBtn.addEventListener('click', resetGame);
+    document.getElementById('reset-btn').addEventListener('click', resetGame);
+    document.getElementById('btn-jail-test').addEventListener('click', enterJail);
+
+    function handleAction() {
+      if (isJailed) return;
+
+      const worldPlayerPos = new THREE.Vector3();
+      playerGroup.getWorldPosition(worldPlayerPos);
+
+      if (!carriedItem) {
+        for (const item of ewasteItems) {
+          if (item.collected) continue;
+          const itemWorldPos = new THREE.Vector3();
+          item.group.getWorldPosition(itemWorldPos);
+          if (worldPlayerPos.distanceTo(itemWorldPos) < 2.6) {
+            carriedItem = item;
+            item.collected = true;
+            item.group.visible = false;
+            showToast(`تم التقاط: ${item.label}`);
+            updateHud();
+            return;
+          }
+        }
+        showToast('اقتربي من قطعة نفايات إلكترونية لالتقاطها');
+        return;
+      }
+
+      const recycleWorldPos = new THREE.Vector3();
+      recycleStation.getWorldPosition(recycleWorldPos);
+      if (worldPlayerPos.distanceTo(recycleWorldPos) < 3.4) {
+        hammerAnimTime = 1.1;
+        score += 30;
+
+        if (carriedItem.type === 'battery') {
+          pcsBuilt += 1;
+          builtPcGroup.visible = true;
+          playTaDaSound();
+          showToast('تااداااا! تم تحويل البطارية إلى حاسوب بنجاح!');
+        } else {
+          showToast(`تم تدوير ${carriedItem.label} باستخدام المطرقة!`);
+        }
+
+        carriedItem = null;
+        updateHud();
+        return;
+      }
+
+      const burnWorldPos = new THREE.Vector3();
+      burnStation.getWorldPosition(burnWorldPos);
+      if (worldPlayerPos.distanceTo(burnWorldPos) < 3.4) {
+        burnBoostTime = 1.4;
+        score += 15;
+        showToast(`تم حرق ${carriedItem.label} بالنار في المحطة!`);
+        carriedItem = null;
+        updateHud();
+        return;
+      }
+
+      carriedItem.collected = false;
+      carriedItem.group.visible = true;
+      carriedItem.group.position.set(worldPlayerPos.x, 0.3, worldPlayerPos.z);
+      scene.add(carriedItem.group);
+      showToast(`تم وضع ${carriedItem.label} في مكانها`);
+      carriedItem = null;
+      updateHud();
+    }
+
+    document.getElementById('btn-action').addEventListener('click', handleAction);
+
+    const keys = { up: false, down: false, left: false, right: false };
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = true;
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = true;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+      if (e.key === ' ' || e.key === 'e' || e.key === 'E') handleAction();
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = false;
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = false;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+    });
+
+    function bindHoldButton(id, dir) {
+      const el = document.getElementById(id);
+      const start = (ev) => { ev.preventDefault(); keys[dir] = true; };
+      const end = (ev) => { ev.preventDefault(); keys[dir] = false; };
+      el.addEventListener('pointerdown', start);
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointerleave', end);
+      el.addEventListener('pointercancel', end);
+    }
+    bindHoldButton('btn-up', 'up');
+    bindHoldButton('btn-down', 'down');
+    bindHoldButton('btn-left', 'left');
+    bindHoldButton('btn-right', 'right');
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      if (!isJailed) {
+        const speed = 7.2;
+        let moveX = 0;
+        let moveZ = 0;
+        if (keys.up) moveZ -= 1;
+        if (keys.down) moveZ += 1;
+        if (keys.left) moveX -= 1;
+        if (keys.right) moveX += 1;
+
+        if (moveX !== 0 || moveZ !== 0) {
+          const len = Math.hypot(moveX, moveZ);
+          moveX /= len;
+          moveZ /= len;
+          playerGroup.position.x = THREE.MathUtils.clamp(playerGroup.position.x + moveX * speed * dt, -26, 26);
+          playerGroup.position.z = THREE.MathUtils.clamp(playerGroup.position.z + moveZ * speed * dt, -26, 26);
+          playerGroup.rotation.y = Math.atan2(moveX, moveZ);
+          updateHud();
+        }
+      }
+
+      if (hammerAnimTime > 0) {
+        hammerAnimTime -= dt;
+        hammerGroup.rotation.z = Math.sin(elapsed * 26) * 0.85;
+      } else {
+        hammerGroup.rotation.z = Math.sin(elapsed * 2) * 0.08;
+      }
+
+      const flameScaleBoost = burnBoostTime > 0 ? 1.55 : 1.0;
+      if (burnBoostTime > 0) burnBoostTime -= dt;
+      flames.forEach((f, idx) => {
+        const wave = 0.82 + Math.sin(elapsed * 12 + idx * 1.4) * 0.25;
+        f.scale.set(wave, wave * flameScaleBoost, wave);
+      });
+
+      const targetCamX = playerGroup.position.x;
+      const targetCamZ = playerGroup.position.z + 13;
+      camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, 0.08);
+      camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.08);
+      camera.position.y = 11.5;
+      camera.lookAt(playerGroup.position.x, 1.0, playerGroup.position.z);
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
